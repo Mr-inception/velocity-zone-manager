@@ -1,28 +1,27 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { signup } from "../api/auth";
-import { API_URL } from "../api/client";
+import { signup, getAuthErrorMessage } from "../api/auth";
 
 export default function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError("");
+    setSubmitting(true);
     try {
-      const res = await signup(email, password);
+      const res = await signup(email.trim(), password);
       localStorage.setItem("token", res.token);
       navigate("/dashboard");
-    } catch (err: any) {
-      const message =
-        err.response?.data?.error ||
-        (err.request && !err.response
-          ? `Cannot reach API at ${API_URL}. Set VITE_API_URL to your backend URL on Render and redeploy the frontend.`
-          : "Signup failed.");
-      setError(message);
+    } catch (err: unknown) {
+      setError(getAuthErrorMessage(err, "Signup failed."));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -37,8 +36,9 @@ export default function Signup() {
         <input type="password" placeholder="Password" value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="w-full border rounded p-2 mb-3" required />
-        <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">
-          Sign Up
+        <button type="submit" disabled={submitting}
+          className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50">
+          {submitting ? "Signing up..." : "Sign Up"}
         </button>
         <p className="text-sm text-center mt-4">
           Already have an account? <Link to="/login" className="text-blue-600">Log in</Link>

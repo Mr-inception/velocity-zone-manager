@@ -1,28 +1,27 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { login } from "../api/auth";
-import { API_URL } from "../api/client";
+import { login, getAuthErrorMessage } from "../api/auth";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError("");
+    setSubmitting(true);
     try {
-      const res = await login(email, password);
+      const res = await login(email.trim(), password);
       localStorage.setItem("token", res.token);
       navigate("/dashboard");
-    } catch (err: any) {
-      const message =
-        err.response?.data?.error ||
-        (err.request && !err.response
-          ? `Cannot reach API at ${API_URL}. Set VITE_API_URL to your backend URL on Render and redeploy the frontend.`
-          : "Login failed.");
-      setError(message);
+    } catch (err: unknown) {
+      setError(getAuthErrorMessage(err, "Login failed."));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -37,8 +36,9 @@ export default function Login() {
         <input type="password" placeholder="Password" value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="w-full border rounded p-2 mb-3" required />
-        <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">
-          Log In
+        <button type="submit" disabled={submitting}
+          className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50">
+          {submitting ? "Logging in..." : "Log In"}
         </button>
         <p className="text-sm text-center mt-4">
           No account? <Link to="/signup" className="text-blue-600">Sign up</Link>
