@@ -12,14 +12,18 @@ def create_app():
         db_url = db_url.replace("postgres://", "postgresql+psycopg2://", 1)
     elif db_url and db_url.startswith("postgresql://"):
         db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
-    # Use SSL when required (e.g., Render external Postgres) while allowing non-SSL local/Docker Postgres
+    # Use SSL when required (e.g., Render external Postgres / Neon) while allowing non-SSL local/Docker Postgres
     if db_url.startswith("postgresql") and "sslmode=" not in db_url:
         sep = "&" if "?" in db_url else "?"
-        sslmode = "require" if "render.com" in db_url else "prefer"
+        sslmode = "require" if ("render.com" in db_url or "neon.tech" in db_url) else "prefer"
         db_url = f"{db_url}{sep}sslmode={sslmode}"
 
     app.config["SQLALCHEMY_DATABASE_URI"] = db_url
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+    }
     app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "dev-secret-change-me")
 
     CORS(app, resources={r"/*": {"origins": "*"}})
